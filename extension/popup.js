@@ -46,6 +46,15 @@ const historyList = document.getElementById("history-list");
 const historyEmpty = document.getElementById("history-empty");
 const clearBtn = document.getElementById("clear-history");
 const manualSyncBtn = document.getElementById("manual-sync");
+const openSettingsBtn = document.getElementById("open-settings");
+
+openSettingsBtn.addEventListener("click", () => {
+  chrome.runtime.openOptionsPage(() => {
+    if (chrome.runtime.lastError) {
+      console.error("Could not open extension settings:", chrome.runtime.lastError.message);
+    }
+  });
+});
 
 /* ── Tabs ── */
 document.querySelectorAll(".tab").forEach((tab) => {

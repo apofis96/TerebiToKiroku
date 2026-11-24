@@ -61,6 +61,20 @@ header {
   color: var(--text);
 }
 
+.settings-btn {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 5px 0;
+  cursor: pointer;
+}
+
+.settings-btn:hover { color: var(--text); }
+
 .tabs {
   display: flex;
   gap: 4px;

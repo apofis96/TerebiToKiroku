@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YT Tracker Settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="settings.css" />
+</head>
+<body>
+  <main class="settings-shell">
+    <header class="settings-header">
+      <div class="logo">
+        <span class="logo-icon">▶</span>
+        <span class="logo-text">YT TRACKER</span>
+      </div>
+      <span class="page-label">SETTINGS</span>
+    </header>
+
+    <section class="settings-content" aria-labelledby="settings-title">
+      <h1 id="settings-title">Server connection</h1>
+      <p class="description">Configure the server used by the extension.</p>
+
+      <form id="settings-form">
+        <label for="server-url">Server URL</label>
+        <input
+          id="server-url"
+          name="serverUrl"
+          type="url"
+          placeholder="https://your-server.example"
+          autocomplete="url"
+          spellcheck="false" />
+        <p class="help-text">Enter the base URL of your server, including http:// or https://.</p>
+
+        <label for="server-secret">Secret</label>
+        <input
+          id="server-secret"
+          name="serverSecret"
+          type="password"
+          autocomplete="new-password" />
+        <p class="help-text">Stored locally in this browser profile.</p>
+
+        <div class="form-footer">
+          <p id="save-status" class="save-status" role="status" aria-live="polite"></p>
+          <button type="submit" class="save-btn">SAVE SETTINGS</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script src="settings.js"></script>
+</body>
+</html>
