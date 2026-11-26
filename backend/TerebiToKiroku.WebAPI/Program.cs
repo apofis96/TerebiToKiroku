@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using TerebiToKiroku.Application;
 using TerebiToKiroku.Infrastructure;
 using TerebiToKiroku.WebAPI.Endpoints;
@@ -22,6 +23,9 @@ namespace TerebiToKiroku.WebAPI
                 .AddJsonFile($"appsettings.{Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")}.json", optional: true)
                 .AddEnvironmentVariables()
                 .Build();
+
+            builder.Services.AddAuthentication("ApiKey")
+                .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthHandler>("ApiKey", _ => { });
 
             builder.Services.AddApplication();
             builder.Services.AddInfrastructure();
