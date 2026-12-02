@@ -133,13 +133,13 @@
   }
 
   function sendProgressPing() {
-    try {
-      fetch("https://example.com/", {
-        method: "GET",
-        mode: "no-cors",
-        cache: "no-store",
-      });
-    } catch (e) {}
+    chrome.runtime.sendMessage({ type: "POST_PROGRESS" }).then((response) => {
+      if (!response?.ok) {
+        console.error("Could not post progress:", response?.error || "Unknown error.");
+      }
+    }).catch((error) => {
+      console.error("Could not post progress:", error);
+    });
   }
 
   function maybeSendProgressMilestones(currentTime) {

@@ -4,7 +4,8 @@
   "version": "1.0",
   "manifest_version": 3,
   "permissions": ["storage", "tabs", "scripting"],
-  "host_permissions": ["https://www.youtube.com/*", "https://example.com/*"],
+  "host_permissions": ["https://www.youtube.com/*"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
   "action": {
     "default_popup": "popup.html",
     "default_icon": "icon.png"

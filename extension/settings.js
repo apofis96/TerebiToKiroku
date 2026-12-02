@@ -30,17 +30,19 @@ function loadSettings() {
   });
 }
 
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
   showStatus("");
 
   const serverUrl = serverUrlInput.value.trim();
+  let serverOrigin;
   if (serverUrl) {
     try {
       const parsedUrl = new URL(serverUrl);
       if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
         throw new Error("The server URL must use http:// or https://.");
       }
+      serverOrigin = `${parsedUrl.origin}/*`;
     } catch (error) {
       showStatus(error.message || "Enter a valid server URL.", true);
       serverUrlInput.focus();
@@ -49,6 +51,21 @@ form.addEventListener("submit", (event) => {
   }
 
   saveButton.disabled = true;
+  if (serverOrigin) {
+    try {
+      const granted = await chrome.permissions.request({ origins: [serverOrigin] });
+      if (!granted) {
+        showStatus("Permission to access the server was not granted.", true);
+        saveButton.disabled = false;
+        return;
+      }
+    } catch (error) {
+      showStatus(`Could not request server access: ${error.message || error}`, true);
+      saveButton.disabled = false;
+      return;
+    }
+  }
+
   storage.set({
     [SERVER_URL_KEY]: serverUrl,
     [SERVER_SECRET_KEY]: serverSecretInput.value,
