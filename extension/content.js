@@ -8,6 +8,7 @@
   let video = null;
   let videoId = null;
   let lastReportedProgressMilestone = 0;
+  const apiVideoChecks = new Map();
 
   /* ── helpers ── */
   function getVideoId() {
@@ -36,15 +37,31 @@
     return globalThis.chrome?.storage?.local || globalThis.browser?.storage?.local || null;
   }
 
-  async function loadRecord(id) {
+  async function loadStoredValue(key, fallback = null) {
     const storage = getStorageArea();
     return new Promise((res) => {
       if (!storage) {
-        res(null);
+        res(fallback);
         return;
       }
-      storage.get(["ytTracker_" + id], (r = {}) => {
-        res(r["ytTracker_" + id] || null);
+      storage.get([key], async (r = {}) => {
+        if (key === "ytTracker_history") {
+          const storedHistory = Array.isArray(r[key]) ? r[key] : [];
+          const history = storedHistory.map((entry) => {
+            if (typeof entry === "string") return { id: entry, sync: false };
+            if (entry && typeof entry.id === "string" && typeof entry.sync !== "boolean") {
+              return { ...entry, sync: false };
+            }
+            return entry;
+          });
+          if (history.some((entry, index) => entry !== storedHistory[index])) {
+            await new Promise((resolve) => storage.set({ [key]: history }, resolve));
+          }
+          res(history);
+          return;
+        }
+
+        res(r[key] || fallback);
       });
     });
   }
@@ -57,30 +74,6 @@
         return;
       }
       storage.set({ ["ytTracker_" + id]: data }, res);
-    });
-  }
-
-  async function loadHistory() {
-    const storage = getStorageArea();
-    return new Promise((res) => {
-      if (!storage) {
-        res([]);
-        return;
-      }
-      storage.get(["ytTracker_history"], async (r = {}) => {
-        const storedHistory = Array.isArray(r.ytTracker_history) ? r.ytTracker_history : [];
-        const history = storedHistory.map((entry) => {
-          if (typeof entry === "string") return { id: entry, sync: false };
-          if (entry && typeof entry.id === "string" && typeof entry.sync !== "boolean") {
-            return { ...entry, sync: false };
-          }
-          return entry;
-        });
-        if (history.some((entry, index) => entry !== storedHistory[index])) {
-          await new Promise((resolve) => storage.set({ ytTracker_history: history }, resolve));
-        }
-        res(history);
-      });
     });
   }
 
@@ -100,13 +93,30 @@
 
   async function getMarkerForId(id) {
     if (!id) return '▼';
-    const history = await loadHistory();
-    const record = await loadRecord(id);
+    const history = await loadStoredValue("ytTracker_history", []);
+    const record = await loadStoredValue("ytTracker_" + id);
     const duration = Number(record?.duration || 0);
     const watchedSeconds = Number(record?.watchedSeconds || 0);
     const isFullyWatched = Boolean(record && duration > 0 && watchedSeconds >= duration);
     const isInHistory = history.some((entry) => entry.id === id);
-    return isFullyWatched ? '▲' : isInHistory ? '●' : '■';
+    if (isFullyWatched) return '▲';
+    if (isInHistory) return '●';
+
+    if (!apiVideoChecks.has(id)) {
+      const check = chrome.runtime.sendMessage({ type: "GET_VIDEO", id }).then((response) => {
+        if (!response?.ok) {
+          throw new Error(response?.error || "Could not check the video on the server.");
+        }
+        return Boolean(response.found);
+      });
+      apiVideoChecks.set(id, check);
+      check.catch((error) => {
+        apiVideoChecks.delete(id);
+        console.error(`Could not check video ${id} on the server:`, error);
+      });
+    }
+
+    return await apiVideoChecks.get(id) ? '●' : '■';
   }
 
   async function saveProgressMilestone(id, milestone) {
@@ -122,7 +132,7 @@
 
   async function pushHistory(id) {
     const storage = getStorageArea();
-    const history = await loadHistory();
+    const history = await loadStoredValue("ytTracker_history", []);
     if (!history.some((entry) => entry.id === id)) {
       history.unshift({ id, sync: false });
       if (history.length > 50) history.pop();
@@ -171,7 +181,7 @@
     lastCurrentTime = ct;
     maybeSendProgressMilestones(ct);
 
-    const record = (await loadRecord(videoId)) || {
+    const record = (await loadStoredValue("ytTracker_" + videoId)) || {
       id: videoId,
       title: getTitle(),
       duration: getDuration(),
