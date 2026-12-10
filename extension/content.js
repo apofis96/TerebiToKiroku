@@ -134,7 +134,7 @@
     const storage = getStorageArea();
     const history = await loadStoredValue("ytTracker_history", []);
     if (!history.some((entry) => entry.id === id)) {
-      history.unshift({ id, sync: false });
+      history.unshift({ id, sync: false, addedAt: Date.now() });
       if (history.length > 50) history.pop();
       if (!storage) return;
       await new Promise((res) => storage.set({ ytTracker_history: history }, res));
@@ -294,7 +294,9 @@
     const style = document.createElement("style");
     style.id = "tkrk-preview-overlay-style";
     style.textContent = `
-    .tkrk-preview-overlay { position: absolute; left: 6px; bottom: 6px; top: auto; right: auto; z-index: 9999; color: #fff; background: rgba(0,0,0,0.6); padding: 2px 6px; border-radius: 3px; font-weight: 700; font-size: 12px; line-height: 1; pointer-events: none; }
+    .tkrk-preview-overlay { position: absolute; left: 6px; bottom: 6px; top: auto; right: auto; z-index: 9999; color: #fff; background: rgba(0,0,0,0.6); padding: 2px 6px; border-radius: 3px; font-weight: 700; font-size: 12px; line-height: 1; }
+    .tkrk-preview-tooltip { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 10000; width: max-content; max-width: 240px; padding: 6px 8px; border-radius: 4px; color: #fff; background: rgba(0,0,0,0.9); font-size: 12px; font-weight: 400; line-height: 1.4; white-space: normal; opacity: 0; visibility: hidden; pointer-events: none; }
+    .tkrk-preview-overlay:hover .tkrk-preview-tooltip, .tkrk-preview-overlay:focus .tkrk-preview-tooltip { opacity: 1; visibility: visible; }
     `;
     document.head.appendChild(style);
   }
@@ -320,11 +322,28 @@
     const previewId = getPreviewVideoId(el);
 
     let marker = "";
+    let historyAddedAt;
     if (previewId) {
       marker = await getMarkerForId(previewId);
+      const history = await loadStoredValue("ytTracker_history", []);
+      const historyEntry = history.find((entry) => entry.id === previewId);
+      if (historyEntry) {
+        historyAddedAt = historyEntry.addedAt;
+        if (typeof historyAddedAt !== "number" || !Number.isFinite(historyAddedAt)) {
+          const record = await loadStoredValue("ytTracker_" + previewId);
+          historyAddedAt = record?.firstSeen;
+        }
+      }
     }
 
     badge.textContent = `(${marker}) ${previewId}`;
+    if (typeof historyAddedAt === "number" && Number.isFinite(historyAddedAt)) {
+      const tooltip = document.createElement("span");
+      tooltip.className = "tkrk-preview-tooltip";
+      tooltip.textContent = `Added to history: ${new Date(historyAddedAt).toLocaleString()}`;
+      badge.appendChild(tooltip);
+      badge.tabIndex = 0;
+    }
     el.appendChild(badge);
   }
 
