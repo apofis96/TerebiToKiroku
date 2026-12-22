@@ -2,6 +2,7 @@
 using TerebiToKiroku.Application.Interfaces;
 using TerebiToKiroku.Infrastructure.Data;
 using TerebiToKiroku.Infrastructure.Repositories;
+using TerebiToKiroku.Infrastructure.Rules;
 
 namespace TerebiToKiroku.Infrastructure
 {
@@ -11,6 +12,9 @@ namespace TerebiToKiroku.Infrastructure
         {
             services.AddTransient<TerebiToKirokuConnectionFactory>();
             services.AddTransient<IVideoRepository, VideoRepository>();
+            services.AddTransient<IWatchSessionRepository, WatchSessionRepository>();
+            services.AddTransient<IVideoUniquenessChecker, VideoUniquenessChecker>();
+            services.AddTransient<IVideoExistenceChecker, VideoExistenceChecker>();
 
             return services;
         }

@@ -12,6 +12,9 @@ namespace TerebiToKiroku.WebAPI
         {
             var builder = WebApplication.CreateSlimBuilder(args);
 
+            builder.Services.AddExceptionHandler<ExceptionHandler>();
+            builder.Services.AddProblemDetails();
+
             builder.Services.ConfigureHttpJsonOptions(options =>
             {
                 options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonSerializerContext.Default);
@@ -32,6 +35,7 @@ namespace TerebiToKiroku.WebAPI
 
             var app = builder.Build();
 
+            app.UseExceptionHandler();
             app.MapVideosEndpoints();
             app.MapWatchSessionsEndpoints();
 
