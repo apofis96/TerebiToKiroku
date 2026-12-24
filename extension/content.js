@@ -254,10 +254,10 @@
     if (!likeButton) return;
 
     const marker = await getMarkerForId(videoId);
-    const parent = likeButton.parentElement;
-    if (!parent) return;
+    const menu = likeButton.closest('ytd-menu-renderer');
+    if (!menu) return;
 
-    let markerEl = parent.querySelector('.tkrk-watch-marker');
+    let markerEl = menu.querySelector('.tkrk-watch-marker');
     if (!markerEl) {
       markerEl = document.createElement('span');
       markerEl.className = 'tkrk-watch-marker';
@@ -270,10 +270,26 @@
       markerEl.style.color = '#f1f1f1';
       markerEl.style.fontSize = '1.1rem';
       markerEl.style.lineHeight = '1';
-      parent.insertBefore(markerEl, likeButton);
     }
 
+    markerEl.setAttribute('role', 'status');
+    markerEl.setAttribute('aria-live', 'polite');
     markerEl.textContent = marker;
+
+    const topLevelButtons = menu.querySelector('#top-level-buttons-computed');
+    if (topLevelButtons) {
+      menu.insertBefore(markerEl, topLevelButtons);
+    } else {
+      let likeContainer = likeButton;
+      while (likeContainer.parentElement && likeContainer.parentElement !== menu) {
+        likeContainer = likeContainer.parentElement;
+      }
+      if (likeContainer.parentElement === menu) {
+        menu.insertBefore(markerEl, likeContainer);
+      } else {
+        menu.insertBefore(markerEl, menu.firstChild);
+      }
+    }
   }
 
   // YouTube is a SPA — watch for navigation
